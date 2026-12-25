@@ -62,6 +62,23 @@ Not checked yet:
 - what happens if the app is killed during a call;
 - TalkBack. Menus and alerts are drawn by the app and are not yet read aloud.
 
+## Install
+
+Download `ringline-0.1.0.apk` from the [Releases](../../releases) page. Open it on the phone to install.
+Or, with a computer:
+
+```bash
+adb install ringline-0.1.0.apk
+```
+
+Open Ringline and tap Continue. Android asks you to confirm it as the Phone app.
+
+Release builds are signed with this certificate (SHA-256):
+
+`73d8daa0927d98cecbeb8edaebf2966df8b0fdd6a24d8f98b96eee9500a6e860`
+
+Apps such as AppVerifier can check it. Later releases use the same key, so they install as updates.
+
 ## Build
 
 Needs the Android SDK (platform 37) and JDK 21.
@@ -71,15 +88,14 @@ Needs the Android SDK (platform 37) and JDK 21.
 ```
 
 The APK is written to `app/build/outputs/apk/release/`.
-For now the release build is signed with the debug key. Set up your own key before sharing builds.
-
-## Install on a phone
+Without a signing key it is signed with your debug key.
+To sign with your own key, pass a properties file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`:
 
 ```bash
-adb install app/build/outputs/apk/release/app-release.apk
+./gradlew assembleRelease -Pringline.signing=/path/to/signing.properties
 ```
 
-Open Ringline and tap "Set as Default". Android asks you to confirm.
+Keep that file and the key out of git.
 
 ## Switch back to the system Phone app
 
