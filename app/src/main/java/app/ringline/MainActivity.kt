@@ -495,4 +495,4 @@ class WelcomeScreen(c: Context, val main: MainActivity) : Screen(c) {
     override fun onBack(): Boolean { main.skipWelcome(); return true }
 }
 
-fun KeypadPage.onSizeChangedPublic() { if (width > 0) requestLayout() }
+fun KeypadPage.onSizeChangedPublic() = relayoutForInsets()

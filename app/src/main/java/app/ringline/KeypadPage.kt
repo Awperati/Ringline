@@ -33,12 +33,23 @@ class KeyGrid(c: Context, val inCall: Boolean) {
     private val letP = T.text(10f, T.bold).apply { letterSpacing = 0.12f }
     private val keyP = T.fillPaint(0)
 
+    /** Lays out the 4×3 grid above [bottomOfGrid]. Gaps and text scale with the key size. */
     fun layout(width: Int, bottomOfGrid: Float, maxKey: Float) {
-        keyR = min(maxKey, width * 0.105f)
-        dx = keyR * 2 + min(T.dp(28), width * 0.07f)
-        dy = keyR * 2 + T.dp(14)
+        keyR = min(maxKey, width * MAX_R_OF_WIDTH)
+        dx = keyR * (2 + GAP_X)
+        dy = keyR * (2 + GAP_Y)
         cx0 = width / 2f - dx
         cy0 = bottomOfGrid - keyR - dy * 3
+        val s = keyR / T.dp(39)
+        digitP.textSize = T.sp(34f) * s; symP.textSize = T.sp(40f) * s; letP.textSize = T.sp(10f) * s
+    }
+
+    companion object {
+        /** Horizontal and vertical gaps between keys, as a share of the key radius. */
+        const val GAP_X = 0.68f
+        const val GAP_Y = 0.36f
+        /** Widest key radius as a share of the screen width: the grid then spans about 88%. */
+        const val MAX_R_OF_WIDTH = 0.12f
     }
 
     fun center(i: Int): Pair<Float, Float> = (cx0 + (i % 3) * dx) to (cy0 + (i / 3) * dy)
@@ -160,11 +171,22 @@ class KeypadPage(c: Context, val main: MainActivity) : View(c) {
         invalidate()
     }
 
+    /** Insets changed: the room for the keys did too. */
+    fun relayoutForInsets() { if (width > 0) { onSizeChanged(width, height, width, height); invalidate() } }
+
+    /** Key and call-button radius. Grows to fill tall screens, limited by width. */
+    private var keyR = 0f
+
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        val callR = min(T.dp(39), w * 0.105f)
-        callCy = h - Ins.tabBarSpace() - T.dp(26) - callR
+        // Room below the number display for 4 rows of keys, the call row and the gaps between:
+        // 10 radii of keys plus 4 vertical gaps.
+        val bottom = h - Ins.tabBarSpace() - T.dp(26)
+        val room = bottom - Ins.top - T.dp(140)
+        keyR = minOf(room / (10 + 4 * KeyGrid.GAP_Y), w * KeyGrid.MAX_R_OF_WIDTH, T.dp(56)).coerceAtLeast(T.dp(28))
+        callCy = bottom - keyR
         callCx = w / 2f
-        grid.layout(w, callCy - callR - T.dp(14), T.dp(39))
+        grid.layout(w, callCy - keyR * (1 + KeyGrid.GAP_Y), keyR)
+        keyR = grid.keyR
         delCx = w / 2f + grid.dx
     }
 
@@ -183,11 +205,11 @@ class KeypadPage(c: Context, val main: MainActivity) : View(c) {
             else c.drawText("Add Number", (width - addP.measureText("Add Number")) / 2f, y + T.dp(34), addP)
         }
         grid.draw(c)
-        val callR = min(T.dp(39), width * 0.105f)
+        val callR = keyR
         callP.color = T.green; if (callPressed) callP.color = darker(T.green)
         c.drawCircle(callCx, callCy, callR, callP)
         Icons.draw(c, Icons.PHONE, callCx, callCy, callR * 0.82f, 0xFFFFFFFF.toInt())
-        if (delAlpha > 0f) Icons.draw(c, Icons.BACKSPACE, delCx, callCy, T.dp(30), if (delPressed) T.label else T.keyPressed.let { if (T.dark) 0xFF8E8E93.toInt() else 0xFFA0A0A5.toInt() }, (255 * delAlpha).toInt())
+        if (delAlpha > 0f) Icons.draw(c, Icons.BACKSPACE, delCx, callCy, keyR * 0.77f, if (delPressed) T.label else T.keyPressed.let { if (T.dark) 0xFF8E8E93.toInt() else 0xFFA0A0A5.toInt() }, (255 * delAlpha).toInt())
     }
 
     private fun darker(c: Int): Int = (c and 0xFF000000.toInt()) or (((c shr 16 and 255) * 4 / 5) shl 16) or (((c shr 8 and 255) * 4 / 5) shl 8) or ((c and 255) * 4 / 5)
@@ -197,7 +219,7 @@ class KeypadPage(c: Context, val main: MainActivity) : View(c) {
             MotionEvent.ACTION_DOWN -> {
                 lastTouch = System.currentTimeMillis()
                 val k = grid.hit(e.x, e.y)
-                val callR = min(T.dp(39), width * 0.105f)
+                val callR = keyR
                 if (k >= 0) {
                     grid.down = k; grid.press[k] = 1f
                     number.append(Keys.digits[k]); changed()
